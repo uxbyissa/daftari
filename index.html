@@ -484,7 +484,6 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .next .linkish,.acclist~.next .linkish{padding:10px 4px;margin:-10px 0}
 .t-left{grid-column:1/-1;padding:14px 18px}
 .t-left .after.in{margin:0;background:transparent;padding:0}
-.gbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .t-left .aft{font-size:15px;margin:0 0 10px;font-weight:600}
 .eqleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--ink2)}
 .eqleg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -939,23 +938,13 @@ function vDash(){
   // خطط الشراء والأهداف
   const goals=(S.settings.goals||[]).filter(g=>match(g.scope,sc));
   if(goals.length){
-    const sAcc=S.settings.savings?.acc||'save';
-    const gRow=g=>{const bt=S.tx.find(t=>t.goal===g.id);
-      const saved=S.tx.filter(t=>t.goalSave===g.id&&t.type==='tr').reduce((x,t)=>x+toBase(t.toAmount??t.amount,acc(t.to)?.cur||'ILS'),0);
-      const days=g.due?daysTo(g.due):null,lo=g.min||g.target,hi=g.target;
-      const weekly=days!=null&&days<=70,per=weekly?Math.max(1,days/7):Math.max(1,days/30.4);
-      const nLo=Math.max(0,lo-saved)/per,nHi=Math.max(0,hi-saved)/per,unit=weekly?'بالأسبوع':'بالشهر';
-      const done=saved>=lo-0.004;
-      const plan=bt?'':days==null?'':days<0?`<div class="s" style="color:var(--exp)">فات الموعد — حدّث التاريخ أو اشتريه</div>`
-        :`<progress max="${lo}" value="${Math.min(saved,lo)}"></progress>
-          <div class="s">${done?`<b style="color:var(--inc)">${ic('check',12)} جمعت الحد الأدنى — جاهز تشتري</b>`:`حوّش <b>${fmt(Math.ceil(nLo),B)} ${unit}</b>${hi>lo?` · أو ${fmt(Math.ceil(nHi),B)} للسعر الكامل`:''}`}</div>
-          <div class="s">موفّر ${fmt(saved,B)} من ${fmt(lo,B)} · باقي ${Math.round(days)} يوم</div>`;
+    const gRow=g=>{const bt=S.tx.find(t=>t.goal===g.id),fa=g.acc&&acc(g.acc),saved=fa?Math.max(0,bal(fa)):0;
+      const mleft=g.due?Math.max(1,Math.ceil(-daysTo(g.due)/-30.4)):0,months=g.due?Math.max(1,Math.round(daysTo(g.due)/30.4)):1,perM=Math.max(0,(g.target-saved)/months);
       return `<div class="row"><div class="ico emo-box">${em(g.emo||'bullseye',26)}</div>
       <div class="mid"><div class="t">${esc(g.name)}</div>
         <div class="s">${bt?`<span class="badge ok">${ic('check',12)} اشتريته ${dShort(bt.date)}</span>`:`${g.due?status({paid:false,due:g.due,days:daysTo(g.due)})+' ':''}<span>${esc(g.plan||'')}</span>`}</div>
-        ${plan}
-      ${bt?'':`<div class="gbtns">${done?'':`<button class="btn sm pri" data-act="goal-save" data-id="${g.id}" data-v="${Math.ceil(nLo)}">${ic('piggy',14)} حوّش ${fmt(Math.ceil(nLo),B)}</button>`}<button class="btn sm ok" data-act="goal-buy" data-id="${g.id}">${ic('check',14)} اشتريته</button></div>`}</div>
-      <div class="amt">${g.min&&g.min<g.target?`<small style="display:block;color:var(--ink3);font-weight:500">من ${fmt(g.min,B)}</small>`:''}${fmt(g.target,B)}</div></div>`};
+        ${fa&&!bt?`<progress max="${g.target}" value="${saved}"></progress><div class="s">موفّر ${fmt(saved,B)} من ${fmt(g.target,B)} · محتاج ${fmt(perM,B)} بالشهر</div>`:''}</div>
+      <div class="amt">${g.min&&g.min<g.target?`${fmt(g.min,B)}–`:''}${fmt(g.target,B)}${bt?'':`<div style="margin-top:4px"><button class="btn sm ok" data-act="goal-buy" data-id="${g.id}">${ic('check',14)} اشتريته</button></div>`}</div></div>`};
     h+=`<section class="tile t-half"><div class="sec-h"><h2>${em('bullseye',20)} خطط شراء</h2><span class="muted">${goals.filter(g=>!S.tx.some(t=>t.goal===g.id)).length} مفتوحة</span></div><div class="list in-tile">${goals.map(gRow).join('')}</div></section>`;
   }
   // المزيد: الديون الكبيرة، المستحق لك، آخر العمليات
@@ -1097,7 +1086,7 @@ function syncD(){
 }
 function txForm(){
   const isTr=D.type==='tr',a=acc(D.acc),to=acc(D.to);
-  const ctx=D.debt?'سداد: '+(S.debts.find(x=>x.id===D.debt)?.name||''):D.obl?'دفع: '+(S.obligations.find(x=>x.id===D.obl)?.name||''):D.inst?'استلام دفعة: '+(S.projects.find(x=>x.id===D.proj)?.client||''):D.goal?'شراء: '+((S.settings.goals||[]).find(x=>x.id===D.goal)?.name||''):D.goalSave?'تحويش: '+((S.settings.goals||[]).find(x=>x.id===D.goalSave)?.name||''):'';
+  const ctx=D.debt?'سداد: '+(S.debts.find(x=>x.id===D.debt)?.name||''):D.obl?'دفع: '+(S.obligations.find(x=>x.id===D.obl)?.name||''):D.inst?'استلام دفعة: '+(S.projects.find(x=>x.id===D.proj)?.client||''):D.goal?'شراء: '+((S.settings.goals||[]).find(x=>x.id===D.goal)?.name||''):'';
   let h=head(D.id?'تعديل العملية':(ctx||'عملية جديدة'),isTr?'swap':D.type==='inc'?'in':'out');
   h+=seg('d-type',D.type,[['exp','مصروف','out','exp'],['inc','دخل','in','inc'],['tr','تحويل','swap','']]);
   h+=`<label class="f" style="margin-top:14px"><span>${ic('coins',15)} ${isTr?'المبلغ المُرسَل':'المبلغ'} ${a?'('+CURN[a.cur]+')':''}</span><input id="f-amount" class="big" inputmode="decimal" placeholder="0" value="${esc(D.amount)}" autocomplete="off"></label>`;
@@ -1150,7 +1139,7 @@ function saveTx(){
     if(!D.to||D.to===D.acc){toast('اختر حساباً مختلفاً للتحويل');return}
     const a=acc(D.acc),to=acc(D.to);let got=parseFloat(String(D.toAmount??'').replace(/,/g,''));
     if(isNaN(got)){if(a.cur===to.cur)got=amt;else{toast('اكتب المبلغ الواصل بعملة الحساب الآخر');return}}
-    t.to=D.to;t.toAmount=got;if(D.salary)t.salary=D.salary;if(D.goalSave)t.goalSave=D.goalSave;
+    t.to=D.to;t.toAmount=got;if(D.salary)t.salary=D.salary;
   }else{
     t.scope=D.scope;
     t.cat=D.cat&&cat(D.cat)?.kind===D.type&&cat(D.cat)?.scope===D.scope?D.cat:(S.categories.find(c=>c.kind===D.type&&c.scope===D.scope&&/أخرى|آخر/.test(c.name))||{}).id||null;
@@ -1372,7 +1361,6 @@ const ACT={
   salary:()=>{const s_=S.settings.salary;txSheet(null,{type:'tr',acc:s_.from,to:s_.to,amount:s_.amount,note:'راتب '+mLabel(curM()),salary:curM()})},
   'save-in':e=>{const v=S.settings.savings;txSheet(null,{type:'tr',acc:'bank',to:v.acc,amount:+e.dataset.v,note:'ادّخار'})},
   charity:e=>txSheet(null,{type:'exp',amount:+e.dataset.v,acc:(acc(S.settings.salary?.from)||defAcc('biz','ILS')).id,scope:'home',cat:'h-charity',note:'صدقة'}),
-  'goal-save':e=>{const g=(S.settings.goals||[]).find(x=>x.id===e.dataset.id);const sa=S.settings.savings?.acc||'save';txSheet(null,{type:'tr',acc:(defAcc('home')||{}).id||'jawwal',to:sa,amount:+e.dataset.v||'',note:'تحويش: '+g.name,goalSave:g.id})},
   'goal-buy':e=>{const g=(S.settings.goals||[]).find(x=>x.id===e.dataset.id);txSheet(null,{type:'exp',amount:g.min||g.target,acc:defAcc(g.scope).id,scope:g.scope,cat:g.cat,note:g.name,goal:g.id})},
   'debt-add':()=>debtSheet(),
   'debt-open':e=>debtSheet(S.debts.find(g=>g.id===e.dataset.id)),
