@@ -847,6 +847,7 @@ function vDash(){
   const daily=(S.settings.budget||[]).filter(b=>!b.accrue&&match(b.scope,sc)).reduce((x,b)=>x+toBase(b.amount*PER[b.per][1],b.cur||'ILS'),0)/30;
   const expect=daily*daysLeft,free=liquid-cLeft-expect;
   let h='';
+  h+=`<div class="banner t-full" style="background:var(--warn);color:#fff">${ic('alert',20)}<div class="mid"><b>هاي نسخة أرشيف ومش محدّثة.</b><br>دفتري صار على الرابط الجديد مع مزامنة تلقائية.</div><a class="btn sm pri" href="https://uxbyissa.github.io/daftari/" target="_blank" rel="noopener">افتح دفتري</a></div>`;
   if(cloud==='local'&&!S.tx.length)h+=`<div class="banner t-full">${em('inbox-tray',22)}<div class="mid"><b>أهلاً بدفتري</b><br>اربط السحابة عشان تنزل بياناتك وتتزامن بين أجهزتك.</div><button class="btn sm pri" data-act="gh-open">ربط السحابة</button></div>`;
   if(cloud==='local'&&S.tx.length&&(!S.settings.lastBackup||(Date.now()-new Date(S.settings.lastBackup+'T12:00'))/864e5>=7))h+=`<div class="banner t-full">${em('memo',22)}<div class="mid">صار ${S.settings.lastBackup?'أكثر من أسبوع':'وقت'} من آخر نسخة احتياطية — بياناتك على هالجوال بس.</div><button class="btn sm pri" data-act="backup">نسخة الآن</button></div>`;
   if(cloud==='slow')h+=`<div class="banner t-full">${ic('alert',20)}<div class="mid">تعذّر الوصول للسحابة الآن — ما تراه قد لا يكون آخر نسخة.</div></div>`;
