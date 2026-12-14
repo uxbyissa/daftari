@@ -557,7 +557,7 @@ const SC={home:'البيت',biz:'الشركة'};
 
 const I={
 grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
 biz:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
 all:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
@@ -750,8 +750,8 @@ function render(){
     :`<button class="${U.tab===v?'on':''}" data-act="tab" data-v="${v}" ${U.tab===v?'aria-current="page"':''}><span class="ti">${em(e,24)}</span><span class="lbl">${l}</span></button>`).join('');
   $('#fab').innerHTML=`${ic('plus',20)} عملية جديدة`;
   $('#setbtn').innerHTML=`${ic('gear',17)} الإعدادات`;
-  const st={on:['متزامن','check','var(--inc)'],loading:['جاري الاتصال…','cal','var(--ink3)'],slow:['غير متصل','alert','var(--warn)'],local:['على جوالك · بدون نت','wallet','var(--ink3)']}[cloud];
-  $('#cloudst').innerHTML=`<span style="color:${st[2]};display:inline-flex;gap:4px;align-items:center">${ic(st[1],13)} ${st[0]}</span>`;
+  const st={on:['متزامن مع السحابة','cloud','var(--inc)'],sync:['جاري المزامنة…','repeat','var(--ink3)'],off:['بدون نت · محفوظ على الجهاز','alert','var(--warn)'],err:['مشكلة بالربط — اضغط','alert','var(--exp)'],local:['على هذا الجهاز · اربط السحابة','wallet','var(--ink3)']}[cloud]||['…','cal','var(--ink3)'];
+  $('#cloudst').innerHTML=`<span data-act="${ghCfg()&&cloud!=='err'?'gh-sync':'gh-open'}" role="button" style="cursor:pointer"><span style="color:${st[2]};display:inline-flex;gap:4px;align-items:center">${ic(st[1],13)} ${st[0]}</span></span>`;
   try{localStorage.setItem(KEY+'-ui',JSON.stringify({tab:U.tab,scope:U.scope}))}catch(e){}
 }
 function txRow(t){
@@ -847,7 +847,7 @@ function vDash(){
   const daily=(S.settings.budget||[]).filter(b=>!b.accrue&&match(b.scope,sc)).reduce((x,b)=>x+toBase(b.amount*PER[b.per][1],b.cur||'ILS'),0)/30;
   const expect=daily*daysLeft,free=liquid-cLeft-expect;
   let h='';
-  if(cloud==='local'&&!S.tx.length)h+=`<div class="banner t-full">${em('inbox-tray',22)}<div class="mid"><b>أهلاً بدفتري على جوالك</b><br>استورد ملف النسخة (daftari-backup.json) عشان تنزل بياناتك.</div><button class="btn sm pri" data-act="import">استيراد</button></div>`;
+  if(cloud==='local'&&!S.tx.length)h+=`<div class="banner t-full">${em('inbox-tray',22)}<div class="mid"><b>أهلاً بدفتري</b><br>اربط السحابة عشان تنزل بياناتك وتتزامن بين أجهزتك.</div><button class="btn sm pri" data-act="gh-open">ربط السحابة</button></div>`;
   if(cloud==='local'&&S.tx.length&&(!S.settings.lastBackup||(Date.now()-new Date(S.settings.lastBackup+'T12:00'))/864e5>=7))h+=`<div class="banner t-full">${em('memo',22)}<div class="mid">صار ${S.settings.lastBackup?'أكثر من أسبوع':'وقت'} من آخر نسخة احتياطية — بياناتك على هالجوال بس.</div><button class="btn sm pri" data-act="backup">نسخة الآن</button></div>`;
   if(cloud==='slow')h+=`<div class="banner t-full">${ic('alert',20)}<div class="mid">تعذّر الوصول للسحابة الآن — ما تراه قد لا يكون آخر نسخة.</div></div>`;
   // 2) الكاردات فوق: كل كارد = رقم + سطر معنى + تمثيل بصري صغير
@@ -1284,6 +1284,7 @@ function syncA(){['name','opening'].forEach(k=>{const v=val('a-'+k);if(v!==undef
 function setForm(){
   const r=S.settings.rates,lb=S.settings.lastBackup;
   let h=head('الإعدادات','gear');
+  h+=`<div class="setsec"><h4>${ic('cloud',16)} السحابة</h4><div class="hint" style="margin-bottom:8px">${ghCfg()?'مربوط بـ '+esc(ghCfg().repo)+' — بيتزامن تلقائياً':'مش مربوط — البيانات على هالجهاز بس'}</div><button class="btn sm ${ghCfg()?'ghost':'pri'}" data-act="gh-open">${ic('cloud',15)} ${ghCfg()?'إعدادات الربط':'ربط السحابة'}</button>${ghCfg()?` <button class="btn sm ghost" data-act="gh-sync">${ic('repeat',15)} زامن الآن</button>`:''}</div>`;
   h+=`<div class="setsec"><h4>${ic('coins',16)} عملة العرض والأسعار</h4>${seg('s-base',S.settings.base,[['ILS','عرض بالشيكل'],['USD','عرض بالدولار']])}
    <div class="grid2" style="margin-top:10px"><label class="f"><span>1 دولار = كم شيكل؟</span><input id="s-USD" inputmode="decimal" value="${esc(r.USD)}" data-act-change="s-rate" style="direction:ltr;text-align:end"></label>
    <label class="f"><span>1 USDT = كم شيكل؟</span><input id="s-USDT" inputmode="decimal" value="${esc(r.USDT)}" data-act-change="s-rate" style="direction:ltr;text-align:end"></label></div>
@@ -1433,41 +1434,103 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 $('#sheet').addEventListener('close',()=>{sheetFn=null});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&sheetFn&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){const b=$('#sheetBody .btn.pri');if(b){e.preventDefault();b.click()}}});
 
-/* ============ السحابة ============ */
+/* ============ مزامنة السحابة (GitHub) ============ */
 const COLS=['accounts','categories','tx','obligations','projects','debts'];
-let cloud='local',DB=null;const synced={},got=new Set();
+let cloud='local',DB=null;
+const GHK='daftari-gh',GHB='daftari-gh-base';
 const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o);
-function cloudWrite(pr){pr.catch(e=>{console.error(e);toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة السحابة':'تعذّر الحفظ في السحابة — أعد المحاولة')})}
-function push(){
+const ghCfg=()=>{try{return JSON.parse(localStorage.getItem(GHK)||'null')}catch(e){return null}};
+const ghBase=()=>{try{return JSON.parse(localStorage.getItem(GHB)||'null')}catch(e){return null}};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const b64enc=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
+const pick=d=>{const o={settings:d.settings};for(const c of COLS)o[c]=d[c]||[];return o};
+function merge(B,L,R){
+  const M={};
   for(const c of COLS){
-    const m=synced[c]||(synced[c]={}),seen=new Set();
-    for(const it of S[c]){if(!it||!it.id)continue;seen.add(it.id);const j=stable(it);if(m[it.id]!==j){m[it.id]=j;cloudWrite(DB.collection(c).doc(it.id).set(JSON.parse(JSON.stringify(it))))}}
-    for(const id of Object.keys(m))if(!seen.has(id)){delete m[id];cloudWrite(DB.collection(c).doc(id).delete())}
+    const bm=new Map((B&&B[c]||[]).map(x=>[x.id,x])),lm=new Map((L[c]||[]).map(x=>[x.id,x])),rm=new Map((R[c]||[]).map(x=>[x.id,x]));
+    const out=[],ids=[...new Set([...rm.keys(),...lm.keys()])];
+    for(const id of ids){
+      const b=bm.get(id),l=lm.get(id),r=rm.get(id);
+      const lChanged=B?stable(l)!==stable(b):!!l;
+      if(lChanged){if(l)out.push(l)}else if(r)out.push(r);
+    }
+    M[c]=out;
   }
-  const js=stable(S.settings);if(synced.__s!==js){synced.__s=js;cloudWrite(DB.doc('meta/settings').set(JSON.parse(JSON.stringify(S.settings))))}
+  const sL=stable(L.settings),sB=B?stable(B.settings):null;
+  M.settings=(B&&sL!==sB)?L.settings:(R.settings||L.settings);
+  M.accounts.sort(byOrd);M.categories.sort(byOrd);
+  return M;
 }
+async function ghReq(method,body){
+  const c=ghCfg();const u=`https://api.github.com/repos/${c.repo}/contents/${c.path||'data.json'}`;
+  const r=await fetch(method==='GET'?u+'?t='+Date.now():u,{method,cache:'no-store',headers:{'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const e=new Error('gh '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+let syncing=false,again=false,syncT=null;
+async function sync(){
+  if(!ghCfg())return;
+  if(syncing){again=true;return}
+  syncing=true;cloud='sync';paintSt();
+  try{
+    for(let i=0;i<4;i++){
+      const g=await ghReq('GET');const R=pick(JSON.parse(b64dec(g.content)));
+      const B=ghBase(),L=pick(S);
+      const M=merge(B&&B.data,L,R);
+      const changedLocal=stable(M)!==stable(R);
+      Object.assign(S,JSON.parse(JSON.stringify(M)));migrate();
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      if(!changedLocal){localStorage.setItem(GHB,JSON.stringify({sha:g.sha,data:R}));break}
+      try{
+        const p=await ghReq('PUT',{message:'دفتري: تحديث من '+(navigator.platform||'الجهاز')+' '+new Date().toISOString().slice(0,16),content:b64enc(JSON.stringify(pick(S),null,1)),sha:g.sha});
+        localStorage.setItem(GHB,JSON.stringify({sha:p.content.sha,data:pick(S)}));break;
+      }catch(e){if(e.status===409||e.status===422)continue;throw e}
+    }
+    cloud='on';
+  }catch(e){
+    console.error(e);
+    cloud=!navigator.onLine||e instanceof TypeError?'off':(e.status===401||e.status===403||e.status===404?'err':'off');
+    if(cloud==='err')toast(e.status===404?'ما لقيت ملف البيانات — تأكد من اسم المستودع':'المفتاح مش صالح — اربط السحابة من جديد من الإعدادات');
+  }finally{
+    syncing=false;render();
+    if(again){again=false;setTimeout(sync,300)}
+  }
+}
+function paintSt(){const el=document.getElementById('cloudst');if(el&&cloud==='sync')el.querySelector('span')&&(el.querySelector('span').textContent='جاري المزامنة…')}
+function push(){clearTimeout(syncT);syncT=setTimeout(sync,1200)}
+function ghLinkForm(){
+  const c=ghCfg()||{repo:'uxbyissa/daftari-data',path:'data.json'};
+  return head('ربط السحابة','cloud')+`
+  <div class="hint" style="margin-bottom:12px">بياناتك بتنحفظ بمستودع خاص (Private) على GitHub، وبتتزامن تلقائياً بين كل أجهزتك. المفتاح بينحفظ على هالجهاز بس.</div>
+  <label class="f"><span>المستودع</span><input id="gh-repo" value="${esc(c.repo)}" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <label class="f"><span>مفتاح الوصول (Token)</span><input id="gh-token" type="password" value="${esc(c.token||'')}" placeholder="github_pat_…" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <div class="row-btns" style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" data-act="gh-save">${ic('check',16)} ربط ومزامنة</button>${ghCfg()?`<button class="btn ghost" data-act="gh-unlink">فك الربط</button>`:''}</div>`;
+}
+Object.assign(ACT,{
+  'gh-open':()=>openSheet(ghLinkForm),
+  'gh-sync':()=>sync(),
+  'gh-save':async()=>{
+    const repo=(val('gh-repo')||'').trim(),token=(val('gh-token')||'').trim();
+    if(!repo||!token){toast('اكتب المستودع والمفتاح');return}
+    localStorage.setItem(GHK,JSON.stringify({repo,token,path:'data.json'}));
+    const hadLocal=S.tx.length>0;
+    // أول ربط: السحابة هي الأصل، ما نعتبر البيانات المحلية تعديلات
+    try{const g=await ghReq('GET');const R=pick(JSON.parse(b64dec(g.content)));
+      const B=ghBase();if(!B){localStorage.setItem(GHB,JSON.stringify({sha:g.sha,data:R}));Object.assign(S,JSON.parse(JSON.stringify(R)));migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+      closeSheet();toast('تم الربط ✓');sync();
+    }catch(e){localStorage.removeItem(GHK);toast(e.status===404?'المستودع أو الملف مش موجود — أو المفتاح ما إله صلاحية عليه':e.status===401?'المفتاح غلط':'تعذّر الاتصال — جرّب لما يكون في نت')}
+  },
+  'gh-unlink':()=>{if(!confirm('فك ربط السحابة؟ البيانات بتضل على هالجهاز.'))return;localStorage.removeItem(GHK);localStorage.removeItem(GHB);cloud='local';closeSheet();render()},
+});
 async function initCloud(){
-  DB=null;
-  if(!DB){cloud='local';render();return}
-  cloud='loading';render();
-  const timer=setTimeout(()=>{if(cloud==='loading'){cloud='slow';render()}},10000);
-  const remote={};let settingsSnap=null;
-  const apply=()=>{
-    const any=COLS.some(c=>remote[c]&&remote[c].length);
-    if(!any)return; // السحابة فارغة: لا نكتب بيانات افتراضية تلقائياً
-    for(const c of COLS)if(remote[c]){S[c]=[...remote[c]];synced[c]={};for(const it of remote[c])synced[c][it.id]=stable(it)}
-    S.accounts.sort(byOrd);S.categories.sort(byOrd);
-    if(settingsSnap){S.settings=JSON.parse(JSON.stringify(settingsSnap));synced.__s=stable(S.settings)}
-    migrate();
-    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-    render();
-  };
-  const fresh=(k,snap)=>{if(!snap.metadata.fromCache){got.add(k);if(got.size===COLS.length+1&&cloud!=='on'){clearTimeout(timer);cloud='on';render()}}};
-  const fail=e=>{console.error(e);clearTimeout(timer);cloud='slow';render()};
-  for(const c of COLS)DB.collection(c).onSnapshot(snap=>{remote[c]=snap.docs.map(d=>({...JSON.parse(JSON.stringify(d.data())),id:d.id}));fresh(c,snap);apply()},fail);
-  DB.doc('meta/settings').onSnapshot(snap=>{settingsSnap=snap.exists?snap.data():null;fresh('__s',snap);apply()},fail);
+  if(!ghCfg()){cloud='local';render();return}
+  sync();
+  addEventListener('online',()=>sync());
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+  setInterval(()=>{if(document.visibilityState==='visible'&&!syncing)sync()},60000);
 }
 load();render();initCloud();
+
 </script>
 <script>if('serviceWorker' in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
