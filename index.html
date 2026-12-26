@@ -288,6 +288,12 @@ details.paid[open] summary{border-bottom:1px solid var(--line)}
 .tile.kpi.k-pot{text-align:start;font:inherit;color:inherit;background:color-mix(in srgb,var(--home) 8%,var(--card))}.tile.kpi.k-pot::after{background:var(--home)}
 .tile.kpi.k-pot span{color:var(--home)}
 .tile.kpi.k-biz{background:color-mix(in srgb,var(--biz) 8%,var(--card))}.tile.kpi.k-biz::after{background:var(--biz)}.tile.kpi.k-biz span{color:var(--biz)}
+.today{display:flex;flex-direction:column;gap:10px}
+.td-h{display:flex;align-items:center;gap:8px}.td-t{font-weight:700;font-size:15px;display:flex;flex-direction:column}.td-t small{font-weight:400;font-size:12px;color:var(--ink3)}
+.td-n{display:grid;grid-template-columns:1fr 1fr;gap:10px}.td-n small{display:block;font-size:12px;color:var(--ink3)}.td-n b{font-size:22px}
+.td-note{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--exp);background:color-mix(in srgb,var(--exp) 8%,var(--card));padding:8px 10px;border-radius:10px;line-height:1.6}
+.td-real summary{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink2);cursor:pointer;list-style:none;min-height:32px}.td-real summary::-webkit-details-marker{display:none}
+.td-i{margin-inline-start:auto;font-size:15px;color:var(--ink3)}.td-real p{font-size:12.5px;color:var(--ink2);line-height:1.7;margin:6px 0 0}
 .okc{color:var(--inc)!important;display:flex!important;gap:4px;align-items:center}.lowc{color:var(--warn)!important;display:flex!important;gap:4px;align-items:center}
 /* bento */
 @media (min-width:900px){.app{max-width:1120px}}
@@ -850,6 +856,25 @@ function vDash(){
   if(cloud==='local'&&!S.tx.length)h+=`<div class="banner t-full">${em('inbox-tray',22)}<div class="mid"><b>أهلاً بدفتري</b><br>اربط السحابة عشان تنزل بياناتك وتتزامن بين أجهزتك.</div><button class="btn sm pri" data-act="gh-open">ربط السحابة</button></div>`;
   if(cloud==='local'&&S.tx.length&&(!S.settings.lastBackup||(Date.now()-new Date(S.settings.lastBackup+'T12:00'))/864e5>=7))h+=`<div class="banner t-full">${em('memo',22)}<div class="mid">صار ${S.settings.lastBackup?'أكثر من أسبوع':'وقت'} من آخر نسخة احتياطية — بياناتك على هالجوال بس.</div><button class="btn sm pri" data-act="backup">نسخة الآن</button></div>`;
   if(cloud==='slow')h+=`<div class="banner t-full">${ic('alert',20)}<div class="mid">تعذّر الوصول للسحابة الآن — ما تراه قد لا يكون آخر نسخة.</div></div>`;
+  // مصروف اليوم: حصة ثابتة + المصروف الفعلي + أثر التجاوز على باقي الأيام
+  if(sc!=='biz'){
+    const td=today(),hdT=(S.settings.budget||[]).filter(b=>!b.accrue&&b.scope==='home').reduce((x,b)=>x+toBase(b.amount*PER[b.per][1],b.cur||'ILS'),0)/30;
+    const isDaily=t=>t.type==='exp'&&t.date===td&&t.scope==='home'&&!t.debt&&!t.obl&&!cat(t.cat)?.fin&&t.cat!=='h-charity';
+    const spT=S.tx.filter(isDaily).reduce((x,t)=>x+toBase(t.amount,txCur(t)),0),leftT=hdT-spT,over=spT-hdT;
+    const after=daysLeft,newShare=after>0?hdT-Math.max(0,over)/after:0;
+    const potT=S.accounts.filter(a=>a.scope==='home'&&a.id!=='gen'&&a.id!==savId).reduce((x,a)=>x+toBase(bal(a),a.cur),0);
+    const hcT=commitments(m,'home').reduce((x,i)=>x+i.left,0),realT=(potT-hcT)/(daysLeft+1);
+    const pct=hdT>0?Math.min(100,spT/hdT*100):0,st=over>0.004?'exp':pct>=80?'warn':'inc';
+    h+=`<section class="tile t-full today" aria-labelledby="hToday">
+      <div class="td-h"><span class="kc emo-kc">${em('spiral-calendar',22)}</span><div id="hToday" class="td-t">مصروف اليوم<small>حصة ثابتة كل يوم · ${fmt(hdT,B)}</small></div></div>
+      <div class="td-n"><div><small>صرفت</small><b>${fmt(spT,B)}</b></div><div class="${st==='exp'?'neg':''}"><small>${over>0.004?'فوق الحصة':'باقي لك اليوم'}</small><b style="color:var(--${st})">${fmt(Math.abs(leftT),B)}</b></div></div>
+      <div class="kbar" role="img" aria-label="صرفت ${Math.round(pct)}% من حصة اليوم"><i style="width:${pct}%;background:var(--${st})"></i></div>
+      ${over>0.004&&after>0?`<div class="td-note">${ic('alert',15)} <span>زدت <b>${fmt(over,B)}</b> اليوم، فحصّة كل يوم من الأيام الجاية (${after}) صارت <b>${fmt(Math.max(0,newShare),B)}</b></span></div>`:''}
+      <details class="td-real"><summary>${ic(realT>=hdT-0.004?'check':'alert',14)} <span>حسب رصيدك الفعلي: مسموح <b>${fmt(Math.max(0,realT),B)}</b>/يوم لآخر الشهر</span> <span class="td-i" aria-hidden="true">ⓘ</span></summary>
+        <p>هاد الرقم <b>بيتغيّر</b> مع كل صرفة: اللي معك بحسابات البيت (${fmt(potT,B)}) ناقص التزامات البيت الباقية (${fmt(hcT,B)})، مقسوم على الأيام الباقية (${daysLeft+1}). إذا كان أقل من حصتك الثابتة، يعني رصيدك ما بيكفي الحصة لآخر الشهر.</p>
+        <p>المحسوب بالحصة: الأكل والخبز والنت ومصروف الأولاد. مش محسوب: سداد الديون والالتزامات والصدقة.</p></details>
+    </section>`;
+  }
   // 2) الكاردات فوق: كل كارد = رقم + سطر معنى + تمثيل بصري صغير
   const salAcc=acc(S.settings.salary?.to)||acc('jawwal');
   const kpi=(cls,attrs,icon,label,val,meta,viz,sub)=>`<${attrs.startsWith('href')?'a':'button'} class="tile kpi ${cls}" ${attrs}><div class="kh"><span class="kc emo-kc">${em(icon,22)}</span><span class="kl">${label}${sub?`<small>${sub}</small>`:''}</span></div><b class="kv">${val}</b>${viz||''}<small class="km">${meta}</small></${attrs.startsWith('href')?'a':'button'}>`;
@@ -859,7 +884,7 @@ function vDash(){
     const hd=(S.settings.budget||[]).filter(b=>!b.accrue&&b.scope==='home').reduce((x,b)=>x+toBase(b.amount*PER[b.per][1],b.cur||'ILS'),0)/30,ok=al>=hd-0.004;
     const needH=hc+hd*daysLeft,cov=needH>0?Math.min(100,Math.max(0,pot/needH*100)):100;
     h+=kpi('k-pot',`data-act="acc-open" data-id="${salAcc?.id||''}"`,'purse','مصروف الشهر',fmt(pot,B),
-      `<span class="${ok?'okc':'lowc'}">${ic(ok?'check':'alert',13)} <span style="white-space:nowrap">مسموح ${fmt(Math.max(0,al),B)}/يوم</span></span>`,
+      `<span class="${ok?'okc':'lowc'}">${ic(ok?'check':'alert',13)} <span style="white-space:nowrap">حسب رصيدك ${fmt(Math.max(0,al),B)}/يوم</span></span>`,
       `<div class="kbar" title="يغطي ${Math.round(cov)}% من احتياج البيت لآخر الشهر"><i style="width:${cov}%;background:${cov>=100?'var(--inc)':'var(--warn)'}"></i></div>`,esc(salAcc?.name||'')+' · باقي '+dl+' يوم');
   }
   if(sc!=='home'){
@@ -886,7 +911,7 @@ function vDash(){
     ${empty.length?`<div class="next">${ic('wallet',14)} فاضية: ${empty.map(a=>`<button class="linkish muted" data-act="acc-open" data-id="${a.id}">${esc(a.name)}</button>`).join(' · ')}</div>`:''}
   </section>`;
   h+=`<section class="tile t-left" aria-label="كم بيضل"><div class="after in">
-      <div class="aft ${free<-0.004?'neg':''}">${ic(free<-0.004?'alert':'target',16)} بيضل لك لآخر ${mLabel(m).split(' ')[0]}: <b>${fmt(free,B)}</b></div>
+      <div class="aft ${free<-0.004?'neg':''}">${ic(free<-0.004?'alert':'target',16)} متوقع يضل معك آخر ${mLabel(m).split(' ')[0]}: <b>${fmt(free,B)}</b></div>
       <div class="eqbar" aria-hidden="true"><i style="width:${pw(cLeft)}%;background:var(--exp)"></i><i style="width:${pw(expect)}%;background:var(--warn)"></i><i style="width:${pw(Math.max(0,free))}%;background:var(--inc)"></i></div>
       <div class="eqleg"><span><i style="background:var(--ink2)"></i>معك ${fmt(liquid,B)}</span><span><i style="background:var(--exp)"></i>التزامات باقية ${fmt(cLeft,B)}</span><span><i style="background:var(--warn)"></i>مصروف متوقع ${fmt(expect,B)}</span>${free>0.004?`<span><i style="background:var(--inc)"></i>فاضي ${fmt(free,B)}</span>`:''}</div>
     </div></section>`;
